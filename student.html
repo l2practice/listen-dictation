@@ -313,6 +313,7 @@
 .wave-note:empty{display:none}
 @media(max-width:640px){.wave-cv{height:50px}.wave-note{display:none}
   #screen-dictation .progress-outer{display:none}}   /* thanh đầu Dictation: nút Save & Exit không bị đẩy ra ngoài */
+.gap-hint{display:inline-block;margin:0 6px 0 2px;padding:1px 7px;border-radius:6px;background:var(--ld-surface-2);font-family:var(--font-mono);font-size:12.5px;font-weight:600;letter-spacing:.04em;vertical-align:middle}
 .ios-toggle{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:12.5px;font-weight:600;color:var(--ld-ink-2)}
 .ios-toggle input{position:absolute;opacity:0;width:0;height:0}
 .ios-track{position:relative;width:40px;height:22px;background:var(--ld-slate);border-radius:100px;transition:background .2s;flex-shrink:0}
@@ -1932,8 +1933,11 @@ function renderGapFill() {
       var cls = 'gap-blank' + (state === 'future' ? ' gb-future' : bs.checked ? (bs.correct ? ' gb-correct' : ' gb-wrong') : '');
       var val = LD.esc(App.gapfillAnswers[gi][bi] || '');
       var disabled = (state === 'future') || (bs.checked && bs.correct);
+      // từ lần sai thứ 2: gợi ý chữ cái đúng (xanh) + * cho chữ cần sửa, như Dictation
+      var hint = state === 'active' && bs.checked && !bs.correct && bs.wrongN >= 2
+        ? '<span class="gap-hint" title="Hint: green letters are right, * = letters to fix">' + charDiff(w.replace(/[^A-Za-z'-]/g, '').toLowerCase(), bs.lastGiven || '') + '</span>' : '';
       return '<input class="' + cls + '" data-gi="' + gi + '" data-bi="' + bi + '" value="' + val + '" ' + (disabled ? 'disabled' : '') +
-        ' oninput="setGapAnswer(' + gi + ',' + bi + ',this.value)" onkeydown="onGapKeydown(event,' + gi + ')" placeholder="…">';
+        ' oninput="setGapAnswer(' + gi + ',' + bi + ',this.value)" onkeydown="onGapKeydown(event,' + gi + ')" placeholder="…">' + hint;
     }).join('');
     return '<div class="gap-sentence' + (state === 'future' ? ' gs-future' : state === 'done' ? ' gs-done' : '') + '"><span class="sb-label">Sentence ' + (g.sentenceIdx + 1) + '</span><div>' + out + '</div></div>';
   }).join('');
@@ -1975,7 +1979,7 @@ function checkSegment() {
       var ok = given === actual;
       if (st.firstTryCorrect === null) { st.firstTryCorrect = ok; st.firstTryGiven = given; }
       st.checked = true; st.correct = ok;
-      if (!ok) allCorrect = false;
+      if (!ok) { allCorrect = false; st.wrongN = (st.wrongN || 0) + 1; st.lastGiven = given; }
     });
   });
   var hint = document.getElementById('gapfill-seg-hint');
