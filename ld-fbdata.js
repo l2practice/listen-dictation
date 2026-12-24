@@ -402,6 +402,23 @@ async function resumeSession(p) {
   const det = await fs.doc('details/' + p.sessionId).get();
   return ok({ data: sessionObject(p.sessionId, row, prog, det.exists ? det.data() : null) });
 }
+// SV sửa tên bài (chọn sai Book/Test/Part). Bài đã xong: chuyển lần làm này sang bài mới trong Peers.
+async function renameSession(p) {
+  const title = str(p.bookTestPart).slice(0, 80);
+  if (!title) return fail('Chọn Book, Test và Part.');
+  const { u, row } = await ownSession(p.sessionId);
+  const old = str(row.bookTestPart);
+  if (old === title) return ok();
+  await fs.doc('progress/' + u.uid).update(itemPatch(u, p.sessionId, { bookTestPart: title }));
+  if (isDone(row) && u.classId && peerKey(old) !== peerKey(title)) {
+    const prog = await myProgress(), mine = peerTopics(prog.items, u.classId, prog.classId || u.classId), k = peerKey(old);
+    // rules only let a student rewrite (not delete) their own entry, so an emptied old exercise keeps dates: []
+    topicRef(u.classId, k).update({ ['students.' + u.uid]: { name: u.fullName || '', dates: mine[k] ? mine[k].dates : [], hidden: false }, updatedAt: nowIso() })
+      .catch(e => console.warn('[ld-fbdata] peers rename', e));
+    syncAfterFinish(u);
+  }
+  return ok();
+}
 async function deleteSession(p) {
   const { u, row } = await ownSession(p.sessionId);
   if (has(row.quizScore) && has(row.gapFillScore) && has(row.dictationAccuracy))
@@ -801,7 +818,7 @@ const ACTIONS = {
   'session.saveGapFill': saveGapFill, 'session.saveDictationProgress': saveDictationProgress,
   'session.finishDictation': finishDictation, 'session.exportReport': exportReport,
   'student.getHistorySummary': historySummary, 'student.getInProgressTop5': inProgressTop5,
-  'student.getInProgress': inProgressTop5, 'student.getPeerList': peerList, 'student.getPeerTopic': peerTopic, 'student.getPeerClass': peerClass, 'student.resumeSession': resumeSession, 'student.deleteSession': deleteSession,
+  'student.getInProgress': inProgressTop5, 'student.getPeerList': peerList, 'student.getPeerTopic': peerTopic, 'student.getPeerClass': peerClass, 'student.resumeSession': resumeSession, 'student.deleteSession': deleteSession, 'student.renameSession': renameSession,
   'teacher.getClasses': getClasses, 'teacher.createClass': createClass, 'teacher.setClassStatus': setClassStatus,
   'teacher.archiveClass': p => asTeacher('fb.archiveClass', p), 'teacher.restoreClass': p => asTeacher('fb.restoreClass', p),
   'teacher.getRoster': getRoster, 'teacher.archiveStudent': archiveStudent,

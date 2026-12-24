@@ -274,6 +274,9 @@
 .dup-modal h3{font-family:var(--font-display);font-weight:600;color:var(--ld-ink);margin:0 0 10px;font-size:1.15rem}
 .dup-modal p{font-size:13.5px;color:var(--ld-ink-2);margin:0 0 18px;line-height:1.6}
 .dup-modal .btp-chip{display:inline-block;background:var(--ld-accent-lt);color:var(--ld-accent-dk);font-weight:700;padding:3px 12px;border-radius:100px;font-size:13px;margin:4px 0}
+.btn-icon-edit{padding:3px 7px;margin-left:4px;vertical-align:middle;background:none;color:var(--ld-ink-3)}
+.btn-icon-edit:hover{color:var(--ld-ink);background:var(--ld-surface-2)}
+.btn-icon-edit .ic{width:14px;height:14px}
 .dup-modal .btn-row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .sc-fab{position:fixed;bottom:20px;right:16px;z-index:200;background:var(--ld-ink);color:#fff;border:none;border-radius:50%;width:48px;height:48px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-md);transition:transform .15s}
 .sc-fab:hover{transform:scale(1.08)}
@@ -756,7 +759,7 @@
   </div>
 </div>
 
-<script src="ld-common.js?v=12"></script>
+<script src="ld-common.js?v=13"></script>
 <script>
 // ═══════════════════════════════════════════════════════════
 // STATE
@@ -2539,6 +2542,34 @@ function renderPeers() {
   body.innerHTML = html;
 }
 
+// ── Sửa tên bài (History) ──
+function openRename(id) {
+  var r = App.histRows.filter(function (x) { return x.sessionId === id; })[0]; if (!r) return;
+  var m = String(r.bookTestPart || '').match(/^(.*?)\s*·\s*Test\s*(\d+)\s*·\s*Part\s*(\d+)$/i) || [];
+  [['rn-book', 'book-input', m[1]], ['rn-test', 'test-input', m[2]], ['rn-part', 'part-input', m[3]]].forEach(function (x) {
+    var sel = document.getElementById(x[0]);
+    sel.innerHTML = document.getElementById(x[1]).innerHTML;          // same options as the setup form
+    var custom = sel.querySelector('option[value="__custom__"]'); if (custom) custom.remove();
+    if (x[2] && ![].some.call(sel.options, function (o) { return o.value === x[2]; })) sel.add(new Option(x[2], x[2]), 1);
+    sel.value = x[2] || '';
+  });
+  App._renameId = id;
+  document.getElementById('rename-overlay').classList.remove('hidden');
+}
+function closeRename() { document.getElementById('rename-overlay').classList.add('hidden'); }
+async function saveRename() {
+  var b = document.getElementById('rn-book').value, t = document.getElementById('rn-test').value, p = document.getElementById('rn-part').value;
+  if (!b || !t || !p) { LD.toast('Chọn đủ Book, Test và Part.', 'err'); return; }
+  var title = [b, 'Test ' + t, 'Part ' + p].join(' · '), btn = document.getElementById('rn-save');
+  btn.disabled = true;
+  var r = await LD.api('student.renameSession', { sessionId: App._renameId, bookTestPart: title });
+  btn.disabled = false;
+  if (!r.success) { LD.toast(r.error || 'Không đổi được tên bài.', 'err'); return; }
+  App.histRows.forEach(function (x) { if (x.sessionId === App._renameId) x.bookTestPart = title; });
+  closeRename(); renderHistoryTable();
+  LD.toast('Đã đổi tên bài thành ' + title, 'ok');
+}
+
 async function loadHistory(days) {
   if (days === undefined) days = App._histDays || 28;
   App._histDays = days;
@@ -2602,7 +2633,7 @@ function renderHistoryTable() {
     var total = r.totalScore != null ? '<b>' + r.totalScore + '%</b>' : '<span style="color:var(--grey-400)">—</span>';
 
     return '<tr id="hist-row-' + r.sessionId + '">' +
-      '<td>' + LD.esc(r.bookTestPart || '—') + '</td>' +
+      '<td>' + LD.esc(r.bookTestPart || '—') + ' <button class="btn btn-sm btn-icon-edit" onclick="openRename(\'' + r.sessionId + '\')" title="Sửa tên bài">' + LD.icon('pen') + '</button></td>' +
       '<td>' + LD.fmtDate(r.startTime) + '</td>' +
       '<td>' + LD.fmtDuration(r.durationMin) + '</td>' +
       '<td>' + qScore + '</td><td>' + gScore + '</td><td>' + dScore + '</td>' +
@@ -2779,6 +2810,19 @@ function histSort(key) {
       <button class="btn btn-secondary" onclick="dupGoHistory()"><i data-ic="progress"></i>Vào History</button>
       <button class="btn btn-secondary" onclick="closeDupOverlay()">Huỷ</button>
       <button class="btn btn-accent" onclick="dupForceCreate()"><i data-ic="alert"></i>Tạo mới dù sao</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sửa tên bài trong History: cùng 3 ô Book · Test · Part như lúc tạo bài -->
+<div id="rename-overlay" class="dup-overlay hidden" onclick="if(event.target===this)closeRename()">
+  <div class="dup-modal">
+    <h3>Sửa tên bài</h3>
+    <p>Chọn lại Book, Test và Part nếu lúc tạo bài bạn chọn nhầm.</p>
+    <div class="form-row-3" style="margin-bottom:18px"><select class="form-select" id="rn-book"></select><select class="form-select" id="rn-test"></select><select class="form-select" id="rn-part"></select></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeRename()">Huỷ</button>
+      <button class="btn btn-primary" id="rn-save" onclick="saveRename()"><i data-ic="save"></i>Lưu</button>
     </div>
   </div>
 </div>
