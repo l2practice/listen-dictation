@@ -1,12 +1,12 @@
 # LisDictation — chuyển sang Firebase
 
-Project: `listendictation-4c26e` (gói miễn phí Spark). Địa chỉ app không đổi: `l2practice.github.io/listen-dictation`.
+Project: `listendictation-4c26e` (gói miễn phí Spark). Địa chỉ app: `listen-and-dictation.vercel.app` (bản GitHub Pages `l2practice.github.io/listen-dictation` vẫn chạy, cùng dữ liệu).
 
 Cho tới khi bật công tắc (bước D), app vẫn chạy bằng Google Sheet như cũ.
 
 ## A. Firebase console (console.firebase.google.com)
 1. **Authentication ▸ Sign-in method ▸ Email/Password ▸ Enable.**
-2. **Authentication ▸ Settings ▸ Authorized domains ▸ Add domain**: `l2practice.github.io`.
+2. **Authentication ▸ Settings ▸ Authorized domains ▸ Add domain**: `listen-and-dictation.vercel.app` (và `l2practice.github.io` nếu vẫn dùng bản GitHub Pages).
 3. **Firestore Database ▸ Create database ▸ Production mode**, vùng **asia-southeast1 (Singapore)**.
 4. **Firestore ▸ Rules**: dán toàn bộ file `firestore.rules`, rồi bấm **Publish**.
 

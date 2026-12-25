@@ -31,7 +31,7 @@ var LDFB = {
   STUDENT_DOMAIN: 'students.lisdictation.app',
   // Lớp trong Sheet không có email GV → gán cho GV này ('' = GV đầu tiên trong tab Users)
   DEFAULT_TEACHER_EMAIL: '',
-  APP_URL: 'https://l2practice.github.io/listen-dictation/login.html'
+  APP_URL: 'https://listen-and-dictation.vercel.app/login.html'
 };
 
 // ── ROUTER (gọi từ routeAction trong Code.gs cho các action 'fb.*') ──
